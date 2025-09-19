@@ -1,0 +1,191 @@
+
+Step 1: Install prerequisites
+
+Make sure you have:
+
+Go installed (1.20+)
+
+Kubebuilder installed
+
+Kind or Minikube cluster running
+
+kubectl configured for your cluster
+
+
+Step 2: Create a new operator project
+
+Use Kubebuilder:
+
+   kubebuilder init --domain mydomain.com --repo github.com/andrews/postgres-operator
+
+
+This will scaffold your Go operator project.   
+
+
+Step 3: Create the API (CRD + CR)
+
+  kubebuilder create api --group db --version v1 --kind PostgresCluster
+
+
+    group=db → API group
+
+    version=v1 → version of your CRD
+
+    kind=PostgresCluster → the CR object (like your Httpd CR)
+
+    This will generate:
+
+    api/v1/postgrescluster_types.go → define the spec and status
+
+    controllers/postgrescluster_controller.go → your controller logic
+
+
+Step 3a: Define your CRD fields
+
+  Edit postgrescluster_types.go:    
+
+
+   Example go code has in go-operator/postgres-operator/api/v1/postgrescluster_types.go
+
+
+ This defines what users can specify in the CR (like replicas, version, storage).
+ 
+ 
+ Step 4: Generate CRD manifests
+
+ Run: 
+    
+    make generate
+    make manifests
+
+This will generate YAML files under config/crd/bases/ → you don’t need to write them manually.
+
+Step 5: Write the controller logic
+
+Open controllers/postgrescluster_controller.go and modify Reconcile():
+
+Check if the StatefulSet exists
+
+If not, create a StatefulSet for PostgreSQL
+
+Update the status with ready replicas
+
+Example pseudo-code in go-operator/postgres-operator/internal/controller/postgrescluster_controller.go
+
+
+Step 6: Build and run locally
+
+  Run: 
+     make run
+
+The controller will watch PostgresCluster CRs
+
+Automatically create StatefulSets for PostgreSQL
+
+
+Step 7: Apply your CRD and CR
+
+1. Apply CRD:
+     kubectl apply -f config/crd/bases/
+2. Sample CR:
+    
+    apiVersion: db.mydomain.com/v1
+    kind: PostgresCluster
+    metadata:
+        name: pg-sample
+    spec:
+        replicas: 2
+        version: "15"
+        storage: 5Gi
+
+Then apply:
+   kubectl apply -f config/samples/db_v1_postgrescluster.yaml
+
+Step 8: Verify
+
+   kubectl get postgresclusters
+   kubectl get statefulsets -l app=pg-sample   // pg-sample name from postgrescluster_controller.go file label
+   kubectl get pods -l app=pg-sample
+
+✅ Summary of concepts in your mind:
+
+CRD → defines the “class” (PostgresCluster)
+
+CR → the object you create (pg-sample)
+
+Controller → Go code that watches CRs and reconciles the cluster state
+
+Operator → a controller with CRDs that automates a service (PostgreSQL in this case) 
+
+
+
+
+🔹 Case 1: You change only the YAML (CR) file
+
+Example: config/samples/db_v1_postgrescluster.yaml
+
+This is just the Custom Resource (CR) that your operator watches.
+
+If your operator is already running (make run or go run ./cmd/main.go), it will immediately reconcile the change.
+
+✅ You do NOT need to restart the operator.
+
+Just re-apply the CR:
+
+kubectl apply -f config/samples/db_v1_postgrescluster.yaml
+
+🔹 Case 2: You change types.go (db_v1_postgrescluster.go)
+
+Example: api/v1/postgrescluster_types.go
+
+This defines the CRD schema.
+
+After changes you must:
+
+make generate
+make manifests
+kubectl apply -f config/crd/bases/db.mydomain.com_postgresclusters.yaml
+
+
+Then restart the operator:
+
+make run
+
+
+or
+
+go run ./cmd/main.go
+
+
+Because the Go types have changed → the running operator must be restarted.
+
+🔹 Case 3: You change controller logic
+
+Example: controllers/postgrescluster_controller.go
+
+That’s your reconciliation logic.
+
+You must restart the operator:
+
+make run
+
+
+or
+
+go run ./cmd/main.go
+
+
+✅ Summary
+
+| File changed                             | Need `make generate` + `make manifests`? | Need restart (`make run`)? | Need re-apply YAML? |
+| ---------------------------------------- | ---------------------------------------- | -------------------------- | ------------------- |
+| `db_v1_postgrescluster.yaml` (sample CR) | ❌                                        | ❌                          | ✅                |
+| `postgrescluster_types.go`               | ✅                                        | ✅                          | ✅                |
+| `postgrescluster_controller.go`          | ❌                                        | ✅                          | ❌                |
+
+
+
+
+
+   
+  

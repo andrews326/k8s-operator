@@ -1,0 +1,7 @@
+apiVersion: kafka.kafka.myorg.io/v1alpha1
+kind: Kafka
+metadata:
+  name: my-cluster
+spec:
+  replicas: 3
+  image: bitnami/kafka:latest

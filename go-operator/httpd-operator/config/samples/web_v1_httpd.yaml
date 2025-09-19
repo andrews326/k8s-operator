@@ -1,0 +1,11 @@
+apiVersion: web.mydomain.com/v1
+kind: Httpd
+metadata:
+  labels:
+    app.kubernetes.io/name: httpd-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: httpd-sample
+spec:
+  # TODO(user): Add fields here
+  replicas: 2
+  image: httpd:2.4

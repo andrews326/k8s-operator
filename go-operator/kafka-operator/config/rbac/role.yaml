@@ -1,0 +1,32 @@
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+- apiGroups:
+  - kafka.kafka.myorg.io
+  resources:
+  - kafkas
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - kafka.kafka.myorg.io
+  resources:
+  - kafkas/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - kafka.kafka.myorg.io
+  resources:
+  - kafkas/status
+  verbs:
+  - get
+  - patch
+  - update

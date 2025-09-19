@@ -1,0 +1,58 @@
+
+cmd for apche deployment
+# kubectl apply -f config/samples/web_v1_httpd.yaml
+# kubectl get all
+# 
+kubectl port-forward deployment/httpd-sample-deployment 8000:80
+
+make run
+# go run ./cmd/httpd-operator/main.go // cmd.main.go
+# go build -o bin/httpd-operator ./cmd/httpd-operator/main.go
+
+
+| You changed…                                 | Run `make generate`? | Run `make manifests`? | Re-apply CRD? | Restart operator? | Re-apply sample CR? |
+| -------------------------------------------- | -------------------- | --------------------- | ------------- | ----------------- | ------------------- |
+| Sample CR (`db_v1_postgrescluster.yaml`)     | ❌                    | ❌                     | ❌             | ❌                 | ✅                   |
+| CRD types (`postgrescluster_types.go`)       | ✅                    | ✅                     | ✅             | ✅                 | ✅ (if spec changed) |
+| Controller (`postgrescluster_controller.go`) | ❌                    | ❌                     | ❌             | ✅                 | ❌                   |
+| RBAC/config (`config/rbac/*.yaml`)           | ❌                    | ✅                     | ✅             | ✅                 | ❌                   |
+
+
+
+✅ Answer for your question:
+If you delete the StatefulSet, you don’t have to manually create anything. 
+The operator will bring it back automatically as long as your CR still exists.
+
+
+ The Custom Resource Definition (CRD) is a file you must provide. 
+ You don't write it from scratch every time; you use a tool like Operator SDK or 
+ Kubebuilder to generate it for you based on your Go code. But it's 
+ still an external manifest that you have to apply to the cluster. 
+ The controller doesn't create it on its own.
+
+
+What is the Functionality of a Custom Resource (CR)?
+A Custom Resource (CR) isn't about functionality in the sense of running code.
+ Instead, its functionality is to act as a declarative data model 
+that represents the desired state of your application or workload.
+
+The CR's purpose is to be an interface for the user. When a user creates or modifies a CR, 
+they're simply telling the operator: "I want my application to look like this."
+
+Think of the CR as a smart configuration file.
+ Instead of a user having to write complex YAML 
+ for a Deployment, a Service, a ConfigMap, and a PersistentVolumeClaim all separately to run a database,
+  they can just create a single CR that says:
+
+# kind: PostgresCluster
+# spec:
+#   replicas: 2
+#   storage: "5Gi"
+
+The operator, which is actively watching for this PostgresCluster CR, sees this and says, 
+"Okay, the user wants two PostgreSQL replicas with 5GB of storage." 
+The operator then automatically performs all the necessary steps to make that a reality, 
+such as creating the Kubernetes Deployment, Service, and PersistentVolumeClaim for you.
+
+So, the functionality of the CR is to be a simple, single source of truth for the desired state,
+ which the operator then uses to automate complex tasks.

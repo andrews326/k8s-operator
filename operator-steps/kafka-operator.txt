@@ -1,0 +1,161 @@
+#intall kafka operator for Golang 
+
+1. 📁 Initialize a Kubebuilder Project
+
+mkdir kafka-operator
+cd kafka-operator
+kubebuilder init --domain kafka.myorg.io --repo github.com/yourname/kafka-operator
+
+
+2. 📦 Create the Kafka API and Controller
+
+kubebuilder create api --group kafka --version v1alpha1 --kind Kafka
+
+
+When prompted:
+
+✅ Generate resource: yes
+
+✅ Generate controller: yes
+
+This will create:
+
+api/v1alpha1/kafka_types.go → your CRD definition
+
+controllers/kafka_controller.go → your reconcile logic
+
+3. 🧬 Define the Kafka Spec and Status
+
+Edit api/v1alpha1/kafka_types.go:
+
+   3. 🧬 Define the Kafka Spec and Status
+
+Edit api/v1alpha1/kafka_types.go:
+# type KafkaSpec struct {
+#     // Number of Kafka broker replicas
+#     Replicas int32 `json:"replicas"`
+
+#     // Version of Kafka to deploy
+#     Version string `json:"version"`
+
+#     // Storage size for each broker
+#     Storage string `json:"storage"`
+
+#         Image string `json:"image"`
+
+# }
+
+# type KafkaStatus struct {
+#     // Current number of running pods
+#     ReadyReplicas int32 `json:"readyReplicas"`
+# }
+
+
+Then run:
+
+    make generate
+    make manifests
+
+
+4. 🧠 Implement the Kafka Controller Logic
+
+   Open controllers/kafka_controller.go and implement the core logic.
+
+#    func (r *KafkaReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+#     log := log.FromContext(ctx)
+
+#     var kafka kafkaopv1alpha1.Kafka
+#     if err := r.Get(ctx, req.NamespacedName, &kafka); err != nil {
+#         return ctrl.Result{}, client.IgnoreNotFound(err)
+#     }
+
+#     // Define StatefulSet
+#     sts := &appsv1.StatefulSet{
+#         ObjectMeta: metav1.ObjectMeta{
+#             Name:      kafka.Name + "-kafka",
+#             Namespace: kafka.Namespace,
+#         },
+#         Spec: appsv1.StatefulSetSpec{
+#             Replicas: &kafka.Spec.Replicas,
+#             Selector: &metav1.LabelSelector{
+#                 MatchLabels: map[string]string{"app": kafka.Name},
+#             },
+#             Template: corev1.PodTemplateSpec{
+#                 ObjectMeta: metav1.ObjectMeta{
+#                     Labels: map[string]string{"app": kafka.Name},
+#                 },
+#                 Spec: corev1.PodSpec{
+#                     Containers: []corev1.Container{
+#                         {
+#                             Name:  "kafka",
+#                             Image: kafka.Spec.Image,
+#                             Ports: []corev1.ContainerPort{
+#                                 {ContainerPort: 9092, Name: "kafka"},
+#                             },
+#                         },
+#                     },
+#                 },
+#             },
+#         },
+#     }
+
+#     // Set owner reference so it's garbage collected
+#     if err := ctrl.SetControllerReference(&kafka, sts, r.Scheme); err != nil {
+#         return ctrl.Result{}, err
+#     }
+
+#     // Create or update StatefulSet
+#     found := &appsv1.StatefulSet{}
+#     err := r.Get(ctx, types.NamespacedName{Name: sts.Name, Namespace: sts.Namespace}, found)
+#     if err != nil && apierrors.IsNotFound(err) {
+#         if err := r.Create(ctx, sts); err != nil {
+#             return ctrl.Result{}, err
+#         }
+#         log.Info("Created Kafka StatefulSet", "name", sts.Name)
+#     } else if err != nil {
+#         return ctrl.Result{}, err
+#     }
+
+#     return ctrl.Result{RequeueAfter: 10 * time.Second}, nil
+# }
+
+
+5. 📦 Register the Controller
+
+Make sure this is in your main.go:
+
+# if err = (&controllers.KafkaReconciler{
+#     Client: mgr.GetClient(),
+#     Scheme: mgr.GetScheme(),
+# }).SetupWithManager(mgr); err != nil {
+#     log.Error(err, "unable to create controller", "controller", "Kafka")
+#     os.Exit(1)
+# }
+
+
+
+6. 🧪 Test Locally (out-of-cluster)
+
+Apply CRD:   
+
+    make install
+
+Run the controller:
+    
+    make run
+
+
+Create a sample Kafka resource:    
+
+  # config/samples/kafka_v1alpha1_kafka.yaml
+# apiVersion: kafka.kafka.myorg.io/v1alpha1
+# kind: Kafka
+# metadata:
+#   name: test-cluster
+# spec:
+#   replicas: 3
+#   image: bitnami/kafka:latest
+
+
+kubectl apply -f config/samples/kafka_v1alpha1_kafka.yaml
+kubectl get statefulsets

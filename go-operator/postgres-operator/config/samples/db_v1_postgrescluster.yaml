@@ -1,0 +1,20 @@
+apiVersion: db.mydomain.com/v1
+kind: PostgresCluster
+metadata:
+  name: postgrescluster-sample
+spec:
+  replicas: 2
+  version: "15"
+  storage: "5Gi"
+  image: "postgres:15"  # ← must be set
+
+
+#this is the custom resource (CR)
+#this is the command of delete the custom resource (CR)
+#kubectl delete -f config/samples/db_v1_postgrescluster.yaml
+#this is the command of create the custom resource (CR)
+#kubectl apply -f config/samples/db_v1_postgrescluster.yaml
+#this is the command of get the custom resource (CR)
+#kubectl get PostgresCluster
+#this is the command of get the custom resource (CR) in yaml formmake generateat    
+#kubectl get PostgresCluster postgrescluster-sample -o yaml
